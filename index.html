@@ -106,13 +106,23 @@ html, body { position: fixed; inset: 0; overscroll-behavior: none; background: #
 if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 // 큰 파일은 작게 눌러 여러 조각으로 올려 두었다(웹 화면으로 올릴 수 있는 크기가 한 번에 10MB까지). 받으면서 이어 붙이고 푼다
-(function () { const 원 = window.fetch.bind(window), 조각 = {"index.wasm": ["part-12252209-wasm-0.bin", "part-12252209-wasm-1.bin"], "index.pck": ["part-12252209-pck-0.bin", "part-12252209-pck-1.bin", "part-12252209-pck-2.bin", "part-12252209-pck-3.bin", "part-12252209-pck-4.bin"]};
+(function () { const 원 = window.fetch.bind(window), 조각 = {"index.wasm": ["part-12260638-wasm-0.bin", "part-12260638-wasm-1.bin"], "index.pck": ["part-12260638-pck-0.bin", "part-12260638-pck-1.bin", "part-12260638-pck-2.bin", "part-12260638-pck-3.bin", "part-12260638-pck-4.bin"]};
   window.fetch = function (주소, 옵션) {
     const 이름 = String(주소 && 주소.url || 주소).split('?')[0].split('/').pop(); if (!조각[이름]) return 원(주소, 옵션);
-    const 들 = 조각[이름].map(n => 원(n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r; })); 들.forEach(p => p.catch(() => {}));
-    let i = 0, 읽 = null;
-    const 줄기 = new ReadableStream({ async pull(c) { for (;;) { if (!읽) { if (i >= 들.length) { c.close(); return; } 읽 = (await 들[i++]).body.getReader(); } const { done, value } = await 읽.read(); if (done) { 읽 = null; continue; } c.enqueue(value); return; } } });
-    return 들[0].then(() => new Response(줄기.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': 이름.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+    // 조각을 받다 끊기거나 25초 동안 아무것도 안 오면, 받은 데까지는 두고 그 뒤부터 다시 받는다
+    const 늦으면 = p => { let t; return Promise.race([p, new Promise((_, x) => { t = setTimeout(() => x(new Error('늦음')), 25000); })]).finally(() => clearTimeout(t)); };
+    const 열기 = n => 원(n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.body.getReader(); });
+    const 들 = 조각[이름], 먼저 = 들.map(열기); 먼저.forEach(p => p.catch(() => {}));
+    let i = 0, 읽 = null, 받음 = 0, 건너 = 0, 번 = 0;
+    const 줄기 = new ReadableStream({ async pull(c) { for (;;) { if (i >= 들.length) { c.close(); return; }
+      try {
+        if (!읽) { 읽 = await 늦으면(번 ? 열기(들[i]) : 먼저[i]); 건너 = 받음; }
+        const { done, value } = await 늦으면(읽.read());
+        if (done) { 읽 = null; 받음 = 건너 = 번 = 0; i++; continue; }
+        if (건너 >= value.length) { 건너 -= value.length; continue; }
+        const 새것 = 건너 ? value.subarray(건너) : value; 건너 = 0; 받음 += 새것.length; c.enqueue(새것); return;
+      } catch (e) { if (읽) 읽.cancel().catch(() => {}); 읽 = null; if (++번 > 8) { 못받음(); throw e; } await new Promise(r => setTimeout(r, 800 * 번)); } } } });
+    return Promise.resolve(new Response(줄기.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': 이름.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
   }; })();
 // 아이폰의 무음 단추가 켜져 있어도 게임 소리가 나게(사파리 17부터)
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -123,6 +133,10 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
   const 새 = class extends 원 { constructor(...a) { super(...a); 들.push(this); } }; window.AudioContext = 새; if (window.webkitAudioContext) window.webkitAudioContext = 새; window.소리칸들 = 들;
   for (const e of ['touchend', 'pointerup', 'click']) window.addEventListener(e, () => 들.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume(); }), true); })();
 for (const e of ['gesturestart', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+function 못받음() {
+  if (document.getElementById('sogam')) return;
+  const d = document.createElement('div'); d.id = 'sogam'; const b = document.createElement('button'); b.textContent = '인터넷이 끊겼어요. 눌러서 다시 받기'; b.onclick = () => location.reload(); d.append(b); document.body.append(d);
+}
 function 소감창(글) {
   if (document.getElementById('sogam')) return;
   const d = document.createElement('div'); d.id = 'sogam';
@@ -152,7 +166,7 @@ function 소감창(글) {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40750924,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":41907108,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
