@@ -106,7 +106,7 @@ html, body { position: fixed; inset: 0; overscroll-behavior: none; background: #
 if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 // 큰 파일은 작게 눌러 여러 조각으로 올려 두었다(웹 화면으로 올릴 수 있는 크기가 한 번에 10MB까지). 받으면서 이어 붙이고 푼다
-(function () { const 원 = window.fetch.bind(window), 조각 = {"index.wasm": ["part-12260657-wasm-0.bin", "part-12260657-wasm-1.bin"], "index.pck": ["part-12260657-pck-0.bin", "part-12260657-pck-1.bin", "part-12260657-pck-2.bin", "part-12260657-pck-3.bin", "part-12260657-pck-4.bin"]};
+(function () { const 원 = window.fetch.bind(window), 조각 = {"index.wasm": ["part-12260732-wasm-0.bin", "part-12260732-wasm-1.bin"], "index.pck": ["part-12260732-pck-0.bin", "part-12260732-pck-1.bin", "part-12260732-pck-2.bin", "part-12260732-pck-3.bin", "part-12260732-pck-4.bin"]};
   window.fetch = function (주소, 옵션) {
     const 이름 = String(주소 && 주소.url || 주소).split('?')[0].split('/').pop(); if (!조각[이름]) return 원(주소, 옵션);
     // 조각을 받다 끊기거나 25초 동안 아무것도 안 오면, 받은 데까지는 두고 그 뒤부터 다시 받는다
@@ -166,7 +166,7 @@ function 소감창(글) {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":41907188,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":41907348,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
