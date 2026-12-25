@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>천하제일문 체험판</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #291f1c;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="천하제일문"><meta name="robots" content="noindex">
+<style>
+html, body { position: fixed; inset: 0; overscroll-behavior: none; background: #29201c; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#status::before { content: "천하제일문 체험판"; color: #ffd23a; font: 700 30px sans-serif; margin-bottom: 14px; }
+#status::after { content: "받는 중이에요. 처음 한 번은 1분쯤 걸려요"; color: #fff3d8; font: 16px sans-serif; }
+#sogam { position: fixed; inset: 0; z-index: 9; background: #29201cee; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+#sogam textarea { flex: 1; font: 16px/1.5 sans-serif; padding: 12px; border-radius: 8px; -webkit-user-select: text; user-select: text; touch-action: auto; }
+#sogam button { font: 700 18px sans-serif; padding: 14px; border: 0; border-radius: 8px; background: #ffc83a; }
+</style>
+<script>
+// 카톡에서 링크를 누르면 카톡 안의 작은 브라우저로 열린다. 저장이 남도록 사파리(기본 브라우저)로 넘긴다
+if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+// 큰 파일은 작게 눌러 여러 조각으로 올려 두었다(웹 화면으로 올릴 수 있는 크기가 한 번에 10MB까지). 받으면서 이어 붙이고 푼다
+(function () { const 원 = window.fetch.bind(window), 조각 = {"index.wasm": ["part-12251934-wasm-0.bin", "part-12251934-wasm-1.bin"], "index.pck": ["part-12251934-pck-0.bin", "part-12251934-pck-1.bin", "part-12251934-pck-2.bin", "part-12251934-pck-3.bin", "part-12251934-pck-4.bin"]};
+  window.fetch = function (주소, 옵션) {
+    const 이름 = String(주소 && 주소.url || 주소).split('?')[0].split('/').pop(); if (!조각[이름]) return 원(주소, 옵션);
+    const 들 = 조각[이름].map(n => 원(n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r; })); 들.forEach(p => p.catch(() => {}));
+    let i = 0, 읽 = null;
+    const 줄기 = new ReadableStream({ async pull(c) { for (;;) { if (!읽) { if (i >= 들.length) { c.close(); return; } 읽 = (await 들[i++]).body.getReader(); } const { done, value } = await 읽.read(); if (done) { 읽 = null; continue; } c.enqueue(value); return; } } });
+    return 들[0].then(() => new Response(줄기.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': 이름.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+  }; })();
+// 아이폰의 무음 단추가 켜져 있어도 게임 소리가 나게(사파리 17부터)
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+// 너무 촘촘한 화면은 두 배까지만 그린다(열과 끊김을 줄인다)
+(function () { const 진짜 = window.devicePixelRatio || 1; if (진짜 > 2) Object.defineProperty(window, 'devicePixelRatio', { get: () => 2 }); })();
+// 다른 앱에 다녀오면 소리가 멈춘 채 남는 일이 있어 다시 누를 때 깨운다
+(function () { const 원 = window.AudioContext || window.webkitAudioContext; if (!원) return; const 들 = [];
+  const 새 = class extends 원 { constructor(...a) { super(...a); 들.push(this); } }; window.AudioContext = 새; if (window.webkitAudioContext) window.webkitAudioContext = 새; window.소리칸들 = 들;
+  for (const e of ['touchend', 'pointerup', 'click']) window.addEventListener(e, () => 들.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume(); }), true); })();
+for (const e of ['gesturestart', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+function 소감창(글) {
+  if (document.getElementById('sogam')) return;
+  const d = document.createElement('div'); d.id = 'sogam';
+  const t = document.createElement('textarea'); t.value = 글;
+  const b = document.createElement('button'); b.textContent = navigator.share ? '카톡 등으로 보내기' : '복사하기';
+  b.onclick = async () => { try { if (navigator.share) await navigator.share({ text: t.value }); else { await navigator.clipboard.writeText(t.value); b.textContent = '복사했어요!'; } } catch (e) { if (e.name !== 'AbortError') { t.focus(); t.select(); document.execCommand('copy'); b.textContent = '복사했어요!'; } } };
+  const c = document.createElement('button'); c.textContent = '게임으로 돌아가기'; c.style.background = '#fff3d8'; c.onclick = () => { d.remove(); document.getElementById('canvas').focus(); };
+  for (const e of ['touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup', 'keypress', 'wheel']) d.addEventListener(e, x => x.stopPropagation());
+  d.append(t, b, c); document.body.append(d);
+}
+</script>
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":40740064,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
